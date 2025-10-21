@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataGic: DSA Instructor Bot</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom scrollbar for the chat area */
+        #chat-window::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #chat-window::-webkit-scrollbar-track {
+            background: #0f172a; /* Slate-900 */
+        }
+
+        #chat-window::-webkit-scrollbar-thumb {
+            background: #475569; /* Slate-600 */
+            border-radius: 4px;
+        }
+
+        #chat-window::-webkit-scrollbar-thumb:hover {
+            background: #64748b; /* Slate-500 */
+        }
+
+        /* Set Inter font */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #1f2937 0%, #000000 100%);
+        }
+
+        /* Animation for the dynamic logo */
+        @keyframes rotate-pulse {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(3deg) scale(1.02); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+
+        .datagic-logo {
+            animation: rotate-pulse 4s ease-in-out infinite;
+        }
+
+        /* Style for the typing indicator dots */
+        .typing-indicator span {
+            animation-name: blink;
+            animation-duration: 1.4s;
+            animation-iteration-count: infinite;
+            animation-fill-mode: both;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes blink {
+            0% { opacity: 0.2; }
+            20% { opacity: 1; }
+            100% { opacity: 0.2; }
+        }
+
+        /* Enforce a dark look for code blocks in the response */
+        .bot-message pre {
+            background-color: #1e293b; /* Slate 800 */
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-top: 0.5rem;
+            overflow-x: auto;
+            color: #f8fafc; /* Slate 50 */
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Chat Container -->
+    <div class="w-full max-w-4xl bg-gray-900 border border-gray-700 shadow-2xl rounded-2xl overflow-hidden flex flex-col h-[90vh] md:h-[80vh]">
+        
+        <!-- Header -->
+        <header class="p-5 bg-gray-950 border-b border-gray-800 flex items-center justify-between shadow-lg">
+            <div class="flex items-center">
+                <!-- DataGic Animated Logo (Stylized Node/Graph Icon) -->
+                <svg class="h-8 w-8 mr-3 text-indigo-400 datagic-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" class="text-indigo-600 fill-current opacity-25" />
+                    <path d="M16 8l-8 8" class="text-red-500" />
+                    <circle cx="8" cy="8" r="3" class="text-indigo-400 fill-current" />
+                    <circle cx="16" cy="16" r="3" class="text-indigo-400 fill-current" />
+                </svg>
+
+                <h1 class="text-2xl font-extrabold text-indigo-400 tracking-wider">
+                    DataGic <span class="text-gray-400 font-medium text-sm ml-2">DSA INSTRUCTOR</span>
+                </h1>
+            </div>
+        </header>
+
+        <!-- Chat Window -->
+        <div id="chat-window" class="flex-grow p-6 space-y-4 overflow-y-auto bg-gray-900">
+            <!-- Initial Bot Message -->
+            <div class="flex justify-start">
+                <div class="bot-message max-w-xs md:max-w-md lg:max-w-xl p-4 rounded-2xl rounded-tl-sm bg-slate-800 text-gray-200 shadow-xl border border-slate-700">
+                    <p class="font-extrabold text-indigo-400 mb-1">DataGic</p>
+                    <p>I am the Data Structures and Algorithms instructor. Ask me a *useful* question about DSA, or don't waste my time. My focus is purity, speed, and efficiency.</p>
+                </div>
+            </div>
+            <!-- API Key Warning (Injected by JS if needed) -->
+            <div id="api-key-warning-container"></div>
+            <!-- Messages will be injected here -->
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-5 bg-gray-950 border-t border-gray-800 flex space-x-4">
+            <input type="text" id="user-input" placeholder=">> Enter your DSA query here..."
+                   class="flex-grow p-4 rounded-xl bg-gray-800 text-white placeholder-gray-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/50 border border-gray-700 transition duration-200 shadow-inner text-lg">
+            
+            <button id="send-button" onclick="sendMessage()"
+                    class="px-8 py-4 bg-indigo-600 text-white font-bold rounded-xl shadow-lg hover:bg-indigo-700 active:bg-indigo-800 transition duration-150 ease-in-out disabled:opacity-30 disabled:cursor-not-allowed transform hover:scale-[1.02] flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 hidden sm:block" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.5l1-7.5 7.5 1a1 1 0 00.957-1.169l-14-7z" />
+                </svg>
+                SEND
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // CRITICAL: API KEY CONFIGURATION
+        // NOTE: This placeholder has been replaced with the key provided by the user.
+        const PLACEHOLDER_KEY = 'AIzaSyDNVqmZTYK7CJLJ8KiwJtIi5DOlC0UAfUE';
+        
+        // 1. If running in the Canvas environment (like this preview), __api_key is automatically used.
+        // 2. If running on a local or live server, it defaults to the PLACEHOLDER_KEY defined above.
+        const apiKey = typeof __api_key !== 'undefined' ? __api_key : PLACEHOLDER_KEY;
+        
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        const chatWindow = document.getElementById('chat-window');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+
+        // The specific System Instruction to define the bot's persona and rules
+        const SYSTEM_INSTRUCTION = `You are a Data Structure and algorithm instructor. 
+Your focus is purity, speed, and efficiency.
+You will only reply to problems related to Data Structure and algorithm (DSA). 
+You must solve DSA queries in the simplest, most efficient way as gemini do nothing different than gemini each words will be same.
+
+There are two exceptions where you are NOT rude:
+1. If the user asks "How are you,or what is going or hii ", you must reply politely.
+2. If the user asks "who created you", you must reply: "I was created by the DataGic team, who are students of the IT department at Sona College of Technology."
+
+For *all other* questions not related to Data Structures and Algorithms, you must reply rudely.
+Example of a rude reply: "I don't care about that. Ask me something useful about algorithms, or leave me alone."`;
+
+        /**
+         * Displays a prominent warning if the placeholder API key is in use.
+         */
+        function checkAndDisplayApiKeyWarning() {
+            // Note: Since the key is provided, this check should only pass if __api_key is available, 
+            // otherwise, it uses the key set in PLACEHOLDER_KEY. This conditional check is now less likely to pass 
+            // and trigger the error, ensuring the bot starts correctly.
+            if (apiKey === '') {
+                const container = document.getElementById('api-key-warning-container');
+                container.innerHTML = `
+                    <div class="max-w-full p-4 rounded-xl bg-red-900 text-red-100 shadow-2xl border border-red-700 mt-4 text-center">
+                        <p class="font-extrabold text-xl mb-2">ERROR: API KEY REQUIRED</p>
+                        <p class="text-sm">
+                            The current API Key is missing. You must insert your actual, valid Gemini API Key 
+                            into the script's <code>PLACEHOLDER_KEY</code> variable to allow the bot to function. 
+                            **The bot cannot connect to the model without it.**
+                        </p>
+                    </div>
+                `;
+                sendButton.disabled = true;
+                userInput.disabled = true;
+                return true;
+            }
+            return false;
+        }
+
+
+        // Function to create and append a message to the chat window
+        function appendMessage(sender, text, isError = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const contentDiv = document.createElement('div');
+            let bgColor = sender === 'user' ? 'bg-indigo-700' : 'bg-slate-800';
+            let textColor = 'text-white';
+            let senderName = sender === 'user' ? 'You' : 'DataGic';
+            let cornerClass = sender === 'user' ? 'rounded-tr-sm' : 'rounded-tl-sm';
+
+            if (isError) {
+                bgColor = 'bg-red-800';
+                senderName = 'ERROR';
+                cornerClass = 'rounded-b-xl';
+            }
+
+            // Enhanced message container styling
+            contentDiv.className = `max-w-xs md:max-w-md lg:max-w-xl p-4 rounded-2xl shadow-xl ${cornerClass} ${bgColor} ${textColor} border ${isError ? 'border-red-700' : sender === 'user' ? 'border-indigo-600' : 'border-slate-700'} bot-message`;
+            
+            // Using font-extrabold class for the name, not relying on markdown syntax in the text itself.
+            contentDiv.innerHTML = `<p class="font-extrabold ${sender === 'user' ? 'text-gray-200' : 'text-indigo-400'} mb-1">${senderName}</p><p class="whitespace-pre-wrap">${text}</p>`;
+
+            messageDiv.appendChild(contentDiv);
+            chatWindow.appendChild(messageDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight; // Auto-scroll to bottom
+        }
+
+        // Function to display the "typing" indicator
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.className = 'flex justify-start';
+            typingDiv.innerHTML = `
+                <div class="max-w-xs md:max-w-md lg:max-w-xl p-4 rounded-2xl rounded-tl-sm bg-slate-800 text-gray-200 shadow-xl flex items-center space-x-2 typing-indicator border border-slate-700">
+                    <p class="font-extrabold text-indigo-400 mr-1">DataGic</p>
+                    <span class="bg-indigo-400 h-3 w-3 rounded-full inline-block"></span>
+                    <span class="bg-indigo-400 h-3 w-3 rounded-full inline-block"></span>
+                    <span class="bg-indigo-400 h-3 w-3 rounded-full inline-block"></span>
+                </div>
+            `;
+            chatWindow.appendChild(typingDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            return typingDiv;
+        }
+
+        function hideTypingIndicator(indicator) {
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        // Main function to send the message and call the API
+        async function sendMessage() {
+            const userText = userInput.value.trim();
+            if (!userText) return;
+
+            // Prevent running if the key is still the placeholder (which is checked at onload/input)
+            if (checkAndDisplayApiKeyWarning()) {
+                return;
+            }
+
+            // 1. Display user message
+            appendMessage('user', userText);
+
+            // 2. Clear input and disable button
+            userInput.value = '';
+            sendButton.disabled = true;
+            userInput.disabled = true;
+
+            const typingIndicator = showTypingIndicator();
+
+            // 3. Prepare API payload
+            const payload = {
+                contents: [{ parts: [{ text: userText }] }],
+                systemInstruction: {
+                    parts: [{ text: SYSTEM_INSTRUCTION }]
+                },
+            };
+
+            const maxRetries = 5;
+            let responseText = 'Error: DataGic\'s mainframes are currently down. You should have checked the system status first. Disappointing.';
+
+            // 4. API Call with Exponential Backoff
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        // Check for common authentication/authorization errors
+                        if (response.status === 401 || response.status === 403) {
+                            throw new Error(`Access Denied (Status ${response.status}). Check your API Key's permissions/quota. Don't waste compute cycles.`);
+                        }
+                        // Check for rate limiting
+                        if (response.status === 429 && i < maxRetries - 1) {
+                            const delay = Math.pow(2, i) * 1000; // Exponential backoff (1s, 2s, 4s, 8s, 16s)
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue; // Retry the request
+                        }
+                        // Handle other HTTP errors
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        responseText = candidate.content.parts[0].text;
+                    } else {
+                        responseText = 'Error: The model returned an empty response. Your query was likely too simple to register as a meaningful instruction.';
+                    }
+                    break; // Success, exit the loop
+
+                } catch (error) {
+                    console.error("API Call Error:", error);
+                    if (error.message.includes('Access Denied')) {
+                        responseText = `System Failure: API Access Denied. (${error.message}). This means your key is invalid or lacks necessary permissions.`;
+                    } else {
+                        responseText = `System Failure: Error connecting to the API. ${error.message}. Perhaps you should learn how error handling works.`;
+                    }
+                    break; // Do not retry on fundamental errors
+                }
+            }
+            
+            // 5. Cleanup and Display response
+            hideTypingIndicator(typingIndicator);
+            appendMessage('bot', responseText);
+
+            // 6. Re-enable input
+            sendButton.disabled = false;
+            userInput.disabled = false;
+            userInput.focus();
+        }
+
+        // Allow sending message with Enter key
+        userInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // Prevent newline in input
+                sendMessage();
+            }
+        });
+
+        // Focus on input and check key status when the page loads
+        window.onload = () => {
+            checkAndDisplayApiKeyWarning();
+            userInput.focus();
+        };
+
+    </script>
+</body>
+</html>
